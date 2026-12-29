@@ -149,11 +149,14 @@ func getLegacyURL(url *url.URL) (string, error) {
 	return url.String(), nil
 }
 
-// cs2CloudRelayHost is the Mi-Cloud relay endpoint used by cs2 cameras
-// that do not expose port 32108 on the LAN (e.g. xiaomi.camera.c302n).
-// One of a small published pool of Alibaba Cloud addresses; a future
-// improvement could derive the right one from the p2p_id region prefix.
-const cs2CloudRelayHost = "47.236.156.107"
+// Use the observed CN endpoint only for explicitly selected China devices.
+// This is an experimental address, not a permanent service discovery record.
+func cs2CloudRelayHost(region string) string {
+	if region == "cn" {
+		return "110.43.39.65"
+	}
+	return "47.236.156.107"
+}
 
 func getMissURL(url *url.URL) (string, error) {
 	clientPublic, clientPrivate, err := crypto.GenerateKey()
@@ -206,8 +209,9 @@ func getMissURL(url *url.URL) (string, error) {
 	// runs the cloud handshake.
 	if v.Vendor.ID == 4 && v.Vendor.Params.UID != "" {
 		query.Set("p2p_id", v.Vendor.Params.UID)
-		log.Debug().Msgf("xiaomi: cs2 cloud-relay mode, redirecting to %s", cs2CloudRelayHost)
-		url.Host = cs2CloudRelayHost
+		region, _ := url.User.Password()
+		url.Host = cs2CloudRelayHost(region)
+		log.Debug().Msgf("xiaomi: cs2 cloud-relay mode, redirecting to %s", url.Host)
 	}
 
 	url.RawQuery = query.Encode()
