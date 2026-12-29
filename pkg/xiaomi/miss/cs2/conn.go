@@ -135,8 +135,8 @@ func encryptP2P(plain []byte) []byte {
 // buildP2PIDBlock encodes a p2p_id string of the form "PREFIX-NUM-SUFFIX"
 // into the 20-byte canonical block used by 0x20 (connect) and 0x41 (punch):
 //
-//	[ 0.. 5] prefix (6 bytes, null-padded)  e.g. "ABCDEF"
-//	[ 6.. 7] padding 0x00 0x00
+//	[ 0.. 6] prefix (7 bytes, null-padded)  e.g. "ABCDEF"
+//	[     7] padding 0x00
 //	[ 8..11] num (uint32 big-endian)        e.g. 123456 -> 0x0001E240
 //	[12..16] suffix (5 bytes, null-padded)  e.g. "GHIJK"
 //	[17..19] padding 0x00 0x00 0x00
@@ -149,7 +149,8 @@ func buildP2PIDBlock(p2pID string) ([]byte, error) {
 	numStr := parts[1]
 	suffix := parts[2]
 
-	if len(prefix) > 6 {
+	const maxPrefixLen = 7
+	if len(prefix) > maxPrefixLen {
 		return nil, fmt.Errorf("cs2 cloud: p2p_id prefix too long: %s", prefix)
 	}
 	if len(suffix) > 5 {
@@ -162,7 +163,7 @@ func buildP2PIDBlock(p2pID string) ([]byte, error) {
 	}
 
 	block := make([]byte, 20)
-	copy(block[0:6], []byte(prefix))
+	copy(block[:maxPrefixLen], prefix)
 	binary.BigEndian.PutUint32(block[8:12], uint32(num))
 	copy(block[12:17], []byte(suffix))
 	return block, nil
